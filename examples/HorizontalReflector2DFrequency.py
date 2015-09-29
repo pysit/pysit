@@ -1,5 +1,6 @@
 # Std import block
 import time
+import os
 
 import numpy as np
 import matplotlib.pyplot as plt
@@ -9,8 +10,10 @@ from pysit.gallery import horizontal_reflector
 
 if __name__ == '__main__':
     # Setup
-    hybrid=True
-
+    hybrid=False
+    # enable Open MP multithread solver
+    os.environ["OMP_NUM_THREADS"] = "4"
+    
     #   Define Domain
     pmlx = PML(0.1, 100)
     pmlz = PML(0.1, 100)
@@ -45,7 +48,7 @@ if __name__ == '__main__':
 
     solver_time = ConstantDensityAcousticWave(m,
                                               spatial_accuracy_order=6,
-                                              kernel_implementation='cpp',
+                                              kernel_implementation='omp',
                                               trange=trange)
     # Generate synthetic Seismic data
     print('Generating data...')
