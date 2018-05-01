@@ -9,7 +9,7 @@ from sources import *
 
 from pysit.util.parallel import ParallelWrapShotNull
 
-__all__ = ['equispaced_acquisition']
+__all__ = ['equispaced_acquisition', 'equispaced_acq_single_src']
 
 def equispaced_acquisition(mesh, wavelet,
                            sources=1,
@@ -99,5 +99,79 @@ def equispaced_acquisition(mesh, wavelet,
             # Create and store the shot
             shot = Shot(source, receivers)
             shots.append(shot)
+
+    return shots
+
+def equispaced_acq_single_src(mesh, wavelet,
+                                receivers='max',
+                                source_pos=None,
+                                source_kwargs={},
+                                receiver_depth=None,
+                            receiver_kwargs={},
+                   ):
+
+    m = mesh
+    d = mesh.domain
+
+    xmin = d.x.lbound
+    xmax = d.x.rbound
+
+    zmin = d.z.lbound
+    zmax = d.z.rbound
+
+    if m.dim == 3:
+        ymin = d.y.lbound
+        ymax = d.y.rbound
+
+    if source_pos == None:
+        raise ValueError('Source position not defined')
+
+    if receiver_depth is None:
+        receiver_depth = zmin
+
+    shots = list()
+
+    if m.dim == 2:
+        if receivers == 'max':
+            receivers = m.x.n
+
+        if receivers > m.x.n:
+            raise ValueError('Number of receivers exceeds mesh nodes.')
+
+        xpos = np.linspace(xmin, xmax, receivers)
+        receiversbase = ReceiverSet(m, [PointReceiver(m, (x, receiver_depth), **receiver_kwargs) for x in xpos])
+
+    if m.dim == 3:
+        if receivers == 'max':
+            receivers = (m.x.n, m.y.n) # x, y
+
+        if receivers[0] > m.x.n or receivers[1] > m.y.n:
+            raise ValueError('Number of receivers exceeds mesh nodes.')
+
+        xpos = np.linspace(xmin, xmax, receivers[0])
+        ypos = np.linspace(ymin, ymax, receivers[1])
+        receiversbase = ReceiverSet(m, [PointReceiver(m, (x, y, receiver_depth), **receiver_kwargs) for x in xpos for y in ypos])
+
+
+    if m.dim == 2:
+        x, z = source_pos
+
+        if x < xmin or x > xmax or z < zmin or z > zmax:
+            raise ValueError('Source position not in the domain.')
+    elif m.dim == 3:
+        x, z, y = source_pos
+
+        if x < xmin or x > xmax or z < zmin or z > zmax or y < ymin or y > ymax:
+            raise ValueError('Source position not in the domain.')
+
+    # Define source location and type
+    source = PointSource(m, source_pos, wavelet, **source_kwargs)
+
+    # Define set of receivers
+    receivers = copy.deepcopy(receiversbase)
+
+    # Create and store the shot
+    shot = Shot(source, receivers)
+    shots.append(shot)
 
     return shots
